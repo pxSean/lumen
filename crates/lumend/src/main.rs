@@ -83,7 +83,9 @@ fn main() -> anyhow::Result<()> {
     for w in workers {
         let _ = w.join();
     }
-    let _ = std::fs::remove_file(lumen_ipc::socket_path());
+    if let Ok(path) = lumen_ipc::socket_path() {
+        let _ = std::fs::remove_file(path);
+    }
     Ok(())
 }
 

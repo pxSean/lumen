@@ -1,6 +1,7 @@
 //! Unix-socket server: one JSON request per line, one JSON response per line.
 
 use std::io::{BufRead, BufReader, Write};
+use std::os::unix::fs::PermissionsExt;
 use std::os::unix::net::{UnixListener, UnixStream};
 use std::sync::Arc;
 
@@ -11,12 +12,14 @@ use crate::state::{Shared, load_config};
 use crate::theme::Theme;
 
 pub fn bind() -> anyhow::Result<UnixListener> {
-    let path = lumen_ipc::socket_path();
+    // In a directory only this user can enter; see `socket_path`.
+    let path = lumen_ipc::socket_path()?;
     if UnixStream::connect(&path).is_ok() {
         bail!("another lumen-icued is already listening on {}", path.display());
     }
     let _ = std::fs::remove_file(&path);
     let listener = UnixListener::bind(&path)?;
+    std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o600))?;
     log::info!("listening on {}", path.display());
     Ok(listener)
 }
@@ -24,6 +27,10 @@ pub fn bind() -> anyhow::Result<UnixListener> {
 pub fn serve(listener: UnixListener, shared: Arc<Shared>) {
     for stream in listener.incoming() {
         let Ok(stream) = stream else { continue };
+        if let Err(e) = lumen_ipc::check_peer(&stream) {
+            log::warn!("ipc: rejected a connection: {e}");
+            continue;
+        }
         let shared = shared.clone();
         std::thread::spawn(move || {
             if let Err(e) = client(stream, &shared) {

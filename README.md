@@ -19,7 +19,7 @@ Lighting, fan and AIO-screen control for an Omarchy desktop. It replaces OpenRGB
 
 ## Pieces
 
-- `lumen-icued` is the daemon. It runs as a systemd user service and owns all the devices. It listens for commands on `$XDG_RUNTIME_DIR/lumen.sock`.
+- `lumen-icued` is the daemon. It runs as a systemd user service and owns all the devices. It listens for commands on `$XDG_RUNTIME_DIR/lumen.sock` (or `/run/user/<uid>/lumen.sock` if that variable is unset). It won't start unless that directory is private to you, and it accepts connections only from your own user.
 - `lumenctl` is the CLI: `lumenctl status`, `lumenctl light hub:fans wave`, `lumenctl fan pump 30:60 40:85 45:100`, `lumenctl lcd cycle --cycle coolant,rings,graph --interval 10`
 - **Bar widget** (`pxsean.lumen`, in its own repo: [omarchy-lumen](https://github.com/pxSean/omarchy-lumen)) sits in the right side of the Omarchy bar, shows a fan icon and the coolant temperature, and turns the urgent color during the coolant safety override. Left click opens a panel with temperatures, pump and fan speeds, and one-click buttons for profiles, AIO screen layouts and lighting presets. Right click opens the TUI.
 - `lumen-tui` is the TUI. Launch it as **Lumen** from the app launcher; it opens as a floating Omarchy terminal.
